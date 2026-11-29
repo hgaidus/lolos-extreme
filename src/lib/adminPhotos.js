@@ -6,6 +6,7 @@ import {
   writeDataset,
   allocateNid,
   allocateTid,
+  ensureUniqueSlug,
 } from './adminStore.js';
 
 // Photo management for the CMS. Photos are never deleted — the published
@@ -222,16 +223,35 @@ export function retitleMatchingCaptions(imageNid, oldTitle, newTitle) {
   return { replaced };
 }
 
+const linkedTo = (album) => (album.trip_nids || []).map(String);
+
 /**
- * Ensure the trip has an album and append the image entry to it. Albums are
- * matched by the slug convention 'photo-albums/<trip-slug>', falling back to
- * an exact title match; created with a fresh taxonomy tid when absent.
+ * The album a trip's photos belong in, or null if it has none yet.
+ *
+ * The link is the album's trip_nids (one album can serve several trips, as the
+ * East Coast one does). Names are only a fallback for an album not linked to
+ * any trip: most migrated albums are titled differently from their trip —
+ * "2016 Bringing the Boat Home" holds the photos of "2016 Bringing the Boat
+ * West" — so matching by name alone started a second, one-photo album.
+ */
+export function findTripAlbum(albums, trip) {
+  const nid = String(trip.nid);
+  const unlinked = albums.filter((a) => !linkedTo(a).length);
+  return albums.find((a) => linkedTo(a).includes(nid))
+    || unlinked.find((a) => a.slug === `photo-albums/${trip.slug}`)
+    || unlinked.find((a) => a.title === trip.title)
+    || null;
+}
+
+/**
+ * Ensure the trip has an album and append the image entry to it, creating one
+ * with a fresh taxonomy tid when it has none. The album records the trip's nid
+ * so that renaming either of them later cannot separate them.
  * Returns { album, created, alreadyPresent }.
  */
 export function appendToTripAlbum(trip, imageEntry) {
   const albums = readDataset('albums');
-  const wantSlug = `photo-albums/${trip.slug}`;
-  let album = albums.find((a) => a.slug === wantSlug) || albums.find((a) => a.title === trip.title);
+  let album = findTripAlbum(albums, trip);
   let created = false;
 
   if (!album) {
@@ -239,7 +259,8 @@ export function appendToTripAlbum(trip, imageEntry) {
     // albums all sit at the lowest weight — so a new album takes that weight
     // to land at the top of the list rather than among the odds and ends at 0.
     const weight = albums.reduce((min, a) => Math.min(min, Number(a.weight) || 0), 0);
-    album = { tid: allocateTid(), title: trip.title, weight, slug: wantSlug, images: [] };
+    const slug = ensureUniqueSlug(`photo-albums/${trip.slug}`, new Set(albums.map((a) => a.slug)));
+    album = { tid: allocateTid(), title: trip.title, weight, slug, images: [] };
     // A draft trip's photos are not public yet either. There is no publish
     // switch for albums in the admin, so this one follows its trip: hidden
     // now, shown by publishTripAlbum when the trip is published.
@@ -247,6 +268,7 @@ export function appendToTripAlbum(trip, imageEntry) {
     albums.push(album);
     created = true;
   }
+  if (!linkedTo(album).includes(String(trip.nid))) album.trip_nids = [...linkedTo(album), String(trip.nid)];
   if (!Array.isArray(album.images)) album.images = [];
 
   const alreadyPresent = album.images.some((i) => String(i.image_nid) === String(imageEntry.image_nid));
@@ -269,7 +291,7 @@ export function albumEntryFor(photo) {
 /** Show a trip's album once the trip itself goes public. No-op if it has none. */
 export function publishTripAlbum(trip) {
   const albums = readDataset('albums');
-  const album = albums.find((a) => a.slug === `photo-albums/${trip.slug}`);
+  const album = findTripAlbum(albums, trip);
   if (!album || album.published !== false) return false;
   delete album.published;
   writeDataset('albums', albums);
@@ -306,9 +328,8 @@ export function claimEmbeddedPhotos(stop, trip) {
 
   for (const p of claimed) p.trip_stop_nid = String(stop.nid);
   writeDataset('photos', photos);
-  // A migrated photo with no stop can still sit in an album. If its trip was
-  // renamed since, the album no longer matches the trip's slug or title, and
-  // appending would create a second album for the same trip.
+  // A migrated photo with no stop can still sit in an album, possibly another
+  // trip's. Where it already is was somebody's choice, so leave it there.
   const inAlbum = new Set(readDataset('albums').flatMap((a) => (a.images || []).map((i) => String(i.image_nid))));
   if (trip) for (const p of claimed) if (!inAlbum.has(String(p.image_nid))) appendToTripAlbum(trip, albumEntryFor(p));
   return { linked: claimed.map((p) => String(p.image_nid)) };

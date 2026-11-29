@@ -395,6 +395,18 @@ figure.drupal-figure.float-left {
   clear: left !important;
 }
 
+/* A left photo and a right photo must never share a line of text. Two 300px
+   photos in the ~680px article column left a ~30px slot between them, where one
+   short word ("A", "It") landed alone. Sizing each photo just over half the
+   column (margins included) closes the slot at any column width; narrower
+   columns keep 300px, where the two can't fit side by side anyway. */
+@media (min-width: 769px) {
+  figure.drupal-figure.float-right,
+  figure.drupal-figure.float-left {
+    width: max(300px, calc(50% - 1.5rem + 1px)) !important;
+  }
+}
+
 figure.drupal-figure.mx-auto {
   float: none !important;
   margin-left: auto;

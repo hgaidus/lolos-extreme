@@ -61,7 +61,9 @@ export function updateTrip(nid, fields) {
     updated.map_history = was ? [was, ...kept] : kept;
     if (!updated.map_history.length) delete updated.map_history;
   }
-  for (const key of ['start_date', 'end_date', 'map_image']) {
+  // A blanked index entry is removed, not stored as '', so the Trip Index falls
+  // back to the trip title and to the trip's stop titles respectively.
+  for (const key of ['start_date', 'end_date', 'map_image', 'index_title', 'index_desc']) {
     if (updated[key] === '') delete updated[key];
   }
   if (updated.drive_home === null) delete updated.drive_home;

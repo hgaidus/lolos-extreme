@@ -100,6 +100,7 @@ export function getTripIndexGroups() {
     groups[g] = groups[g]
       .sort((a, b) => startDay.get(a.nid).localeCompare(startDay.get(b.nid)) || a.index_order - b.index_order)
       .map((t) => ({
+        nid: t.nid,
         href: `/${t.slug}`,
         title: t.index_title || t.title,
         desc: t.index_desc ?? (stopTitles.get(String(t.nid)) || []).join(', '),

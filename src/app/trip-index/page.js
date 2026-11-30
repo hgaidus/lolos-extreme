@@ -25,14 +25,15 @@ export default async function TripIndexPage() {
   const tripIndex = getTripIndexGroups();
   return (
     <div>
-      {/* This page has no prose record behind it — every word below the
-          heading is generated from trips.json. So the edit link goes to the
-          Trips listing, which is the CMS view of exactly this content. */}
+      {/* This page has no prose record behind it — every entry below the
+          heading is generated from trips.json, so it is not under Pages.
+          Each entry's title and description are edited in its trip (the
+          "Trip Index entry" box), and signed in, every entry links there. */}
       {adminViewer && (
         <AdminEditBar
           href="/admin"
           label="Manage trips"
-          hint="This page is generated from the trip records."
+          hint="Built from the trips. Use the Edit link beside an entry to change its title or description."
         />
       )}
 
@@ -103,6 +104,14 @@ export default async function TripIndexPage() {
                 >
                   {trip.title}
                 </Link>
+                {adminViewer && (
+                  <Link
+                    href={`/admin/trips/${trip.nid}#trip-index-title`}
+                    className="ml-3 text-sm text-blue-700 hover:underline"
+                  >
+                    Edit
+                  </Link>
+                )}
                 <p style={{ color: 'var(--text-secondary)', margin: '4px 0 0 0', lineHeight: '1.6' }}>
                   {trip.desc}
                 </p>

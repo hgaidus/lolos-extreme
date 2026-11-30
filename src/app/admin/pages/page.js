@@ -29,6 +29,13 @@ export default function AdminPagesPage() {
         {pages.length} pages — About, Contact, the homepage planner text, stories, and the legacy
         tips collection. Click one to edit it.
       </p>
+      {/* Where people look for it first: the Trip Index is generated, not a page. */}
+      <p className="text-sm text-gray-600 bg-blue-50 border border-blue-100 rounded px-3 py-2 mb-6">
+        Looking for the <Link href="/trip-index" className="text-blue-700 hover:underline">Trip Index</Link>?
+        It is built from the trips, so it is not listed here. Each entry&apos;s title and description are
+        edited in the trip itself, in the &ldquo;Trip Index entry&rdquo; box, or use the Edit link
+        beside an entry on the Trip Index while signed in.
+      </p>
 
       {['page', 'story', 'tips'].map((type) => (
         <section key={type} className="mb-8">

@@ -6,6 +6,7 @@ import { getRouteMapInput } from '@/lib/routeMapInput';
 import TripEditForm from './TripEditForm';
 import RouteMapSection from './RouteMapSection';
 import { ViewSiteTarget } from '../../ViewSiteContext';
+import { isPublished } from '@/lib/publishState';
 
 export default async function AdminTripEditPage({ params }) {
   const { nid } = await params;
@@ -14,7 +15,11 @@ export default async function AdminTripEditPage({ params }) {
 
   const authors = Array.from(new Set([...getDistinctAuthors(), await currentUserName()].filter(Boolean)));
   const when = (s) => Number(s.arrival_date) || Number(s.created) || 0;
-  const stops = getStopsForTrip(nid).sort((a, b) => when(a) - when(b));
+  const tripStops = getStopsForTrip(nid);
+  // What the Trip Index shows when the index description is blank — same
+  // published stops, same order as getTripIndexGroups.
+  const autoIndexDesc = tripStops.filter(isPublished).map((s) => s.title).join(', ');
+  const stops = [...tripStops].sort((a, b) => when(a) - when(b));
   const mapInput = getRouteMapInput(nid);
 
   return (
@@ -25,7 +30,7 @@ export default async function AdminTripEditPage({ params }) {
       <ViewSiteTarget href={`/${trip.slug}`} label="View this trip" />
       <h1 className="text-2xl font-bold mt-2 mb-4 text-gray-800">{trip.title}</h1>
 
-      <TripEditForm trip={trip} authors={authors} />
+      <TripEditForm trip={trip} authors={authors} autoIndexDesc={autoIndexDesc} />
 
       <RouteMapSection
         trip={mapInput.trip}

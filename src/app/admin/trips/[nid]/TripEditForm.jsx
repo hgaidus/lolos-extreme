@@ -6,7 +6,7 @@ import EditorPane from '../../EditorPane';
 import AuthorSelect from '../../AuthorSelect';
 import SavedNote from '../../SavedNote';
 
-export default function TripEditForm({ trip, authors = [] }) {
+export default function TripEditForm({ trip, authors = [], autoIndexDesc = '' }) {
   const [title, setTitle] = useState(trip.title || '');
   const [startDate, setStartDate] = useState(trip.start_date || '');
   const [endDate, setEndDate] = useState(trip.end_date || '');
@@ -14,6 +14,9 @@ export default function TripEditForm({ trip, authors = [] }) {
   const [region, setRegion] = useState(trip.region || '');
   const [menuLabel, setMenuLabel] = useState(trip.menu_label || '');
   const [menuHover, setMenuHover] = useState(trip.menu_hover || '');
+  const [indexTitle, setIndexTitle] = useState(trip.index_title || '');
+  const [indexDesc, setIndexDesc] = useState(trip.index_desc || '');
+  const onIndex = trip.index_order !== undefined;
   const [travelogue, setTravelogue] = useState(trip.travelogue || '');
   const [published, setPublished] = useState(trip.published !== false);
   const [status, setStatus] = useState(null); // 'saving' | 'saved' | 'error' | 'invalid'
@@ -41,6 +44,9 @@ export default function TripEditForm({ trip, authors = [] }) {
           // Menu fields only ride along when the trip has them (all trips do
           // post-backfill, but stay safe for any hand-made record).
           ...(menuLabel ? { menu_label: menuLabel, menu_hover: menuHover || title } : {}),
+          // Blank is a real value here: the server removes the field and the
+          // Trip Index falls back to the title / the stop names.
+          ...(onIndex ? { index_title: indexTitle, index_desc: indexDesc } : {}),
         }),
       });
       if (res.status === 400) {
@@ -148,6 +154,41 @@ export default function TripEditForm({ trip, authors = [] }) {
           />
         </div>
       </div>
+      {onIndex && (
+        <fieldset className="border border-gray-200 rounded p-4 space-y-3">
+          <legend className="px-1 text-sm font-medium text-gray-700">
+            Trip Index entry{' '}
+            <a href="/trip-index" target="_blank" rel="noopener" className="font-normal text-blue-600 hover:underline">
+              (view the Trip Index)
+            </a>
+          </legend>
+          <div>
+            <label htmlFor="trip-index-title" className="block text-sm font-medium text-gray-700 mb-1">Index title</label>
+            <input
+              id="trip-index-title"
+              value={indexTitle}
+              onChange={(e) => setIndexTitle(e.target.value)}
+              placeholder={title || 'Defaults to the title'}
+              className="w-full border border-gray-300 rounded px-3 py-2"
+            />
+            <p className="text-xs text-gray-400 mt-1">The link text on the Trip Index, e.g. "2025 - Burning Man". Left blank, the trip title is used.</p>
+            {fieldError('index_title')}
+          </div>
+          <div>
+            <label htmlFor="trip-index-desc" className="block text-sm font-medium text-gray-700 mb-1">Index description</label>
+            <textarea
+              id="trip-index-desc"
+              value={indexDesc}
+              onChange={(e) => setIndexDesc(e.target.value)}
+              rows={3}
+              placeholder={autoIndexDesc ? `Left blank, the index shows: ${autoIndexDesc}` : 'Left blank, the index lists the trip’s stops.'}
+              className="w-full border border-gray-300 rounded px-3 py-2"
+            />
+            <p className="text-xs text-gray-400 mt-1">The line under the link. Left blank, the index lists the trip's stop names, and keeps up as stops are added.</p>
+            {fieldError('index_desc')}
+          </div>
+        </fieldset>
+      )}
       <EditorPane
         label="Travelogue"
         value={travelogue}

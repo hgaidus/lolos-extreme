@@ -197,6 +197,22 @@ const TRIP_RULES = {
     },
   },
   menu_hover: optionalString,
+  // The trip's entry on /trip-index. Blank is meaningful: the index then falls
+  // back to the trip title / the list of its stop titles (see updateTrip).
+  index_title: {
+    check(v) {
+      if (typeof v !== 'string') return { error: 'Must be text.' };
+      if (v.trim().length > 120) return { error: 'Keep index titles under 120 characters.' };
+      return { value: v.trim() };
+    },
+  },
+  index_desc: {
+    check(v) {
+      if (typeof v !== 'string') return { error: 'Must be text.' };
+      if (v.trim().length > 800) return { error: 'Keep index descriptions under 800 characters.' };
+      return { value: v.trim() };
+    },
+  },
 };
 
 // Creation is stricter than editing: a trip must land in a region with a
